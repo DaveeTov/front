@@ -1,0 +1,27 @@
+.not-found-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #f2f2f2;
+  padding: 1rem;
+}
+
+.not-found-title {
+  font-size: 1.8rem;
+  color: #c62828;
+  text-align: center;
+}
+
+.not-found-message {
+  text-align: center;
+  margin: 1rem 0;
+  color: #555;
+}
+
+.btn-back {
+  display: block;
+  margin: 0 auto;
+  background-color: #1976d2;
+  color: white;
+}

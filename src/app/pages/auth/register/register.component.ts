@@ -1,0 +1,67 @@
+import { CommonModule } from '@angular/common';
+import { Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { InputGroupModule } from 'primeng/inputgroup';
+import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { InputTextModule } from 'primeng/inputtext';
+
+import { AuthService } from '../../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-register',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    InputTextModule,
+    InputGroupModule,
+    InputGroupAddonModule,
+    ButtonModule,
+    CardModule
+  ],
+  templateUrl: './register.component.html',
+  styleUrls: ['./register.component.css']
+})
+export class RegisterComponent {
+  public username: string = '';
+  public password: string = '';
+  public confirmPassword: string = '';
+  public email: string = '';
+  public birthdate: string | Date = '';
+  public secret_question: string = '';
+  public secret_answer: string = '';
+  public errorMessage: string = '';
+
+  constructor(private authService: AuthService, private router: Router) {}
+
+  onRegister(): void {
+    if (this.password !== this.confirmPassword) {
+      this.errorMessage = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    const data = {
+      username: this.username,
+      password: this.password,
+      email: this.email,
+      birthdate: typeof this.birthdate === 'string' ? this.birthdate : this.birthdate.toISOString().split('T')[0],
+      secret_question: this.secret_question,
+      secret_answer: this.secret_answer
+    };
+
+    this.authService.register(data).subscribe({
+      next: (res) => {
+        console.log('✅ Usuario registrado:', res);
+        this.router.navigate(['/auth/login']);
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'Error al registrar usuario.';
+      }
+    });
+  }
+}

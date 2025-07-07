@@ -1,0 +1,48 @@
+<div class="login-container">
+  <p-card [style]="{ width: '25rem' }">
+    <ng-template #title>
+      <h2 class="login-title">Login</h2>
+    </ng-template>
+
+    <ng-template #subtitle>
+      <p class="login-subtitle">Ingresa tus datos</p>
+    </ng-template>
+
+    <p-inputgroup class="input-wrapper">
+      <p-inputgroup-addon>
+        <i class="pi pi-user"></i>
+      </p-inputgroup-addon>
+      <input pInputText [(ngModel)]="text1" placeholder="Username" />
+    </p-inputgroup>
+
+    <p-inputgroup class="input-wrapper">
+      <p-inputgroup-addon>
+        <i class="pi pi-lock"></i>
+      </p-inputgroup-addon>
+      <input pInputText type="password" [(ngModel)]="text2" placeholder="Password" />
+    </p-inputgroup>
+
+    <ng-template #footer>
+      <div class="button-group">
+        <button
+          pButton
+          type="button"
+          label="Cancelar"
+          severity="secondary"
+          class="btn-cancel"
+        ></button>
+        <button
+          pButton
+          type="button"
+          label="Iniciar sesión"
+          class="btn-login"
+          (click)="onLogin()"
+        ></button>
+      </div>
+      <div class="register-link">
+        ¿No tienes cuenta? <a [routerLink]="['/auth/register']">Regístrate aquí</a>
+
+      </div>
+    </ng-template>
+  </p-card>
+</div>
