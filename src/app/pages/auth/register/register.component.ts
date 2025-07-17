@@ -37,6 +37,10 @@ export class RegisterComponent {
   public secret_answer: string = '';
   public errorMessage: string = '';
 
+  // NUEVO: para mostrar el QR
+  public qrCodeUrl: string = '';
+  public showQr: boolean = false;
+
   constructor(private authService: AuthService, private router: Router) {}
 
   onRegister(): void {
@@ -57,7 +61,14 @@ export class RegisterComponent {
     this.authService.register(data).subscribe({
       next: (res) => {
         console.log('✅ Usuario registrado:', res);
-        this.router.navigate(['/auth/login']);
+
+        // NUEVO: mostrar QR para MFA
+        if (res.qrCodeUrl) {
+          this.qrCodeUrl = res.qrCodeUrl;
+          this.showQr = true;
+        } else {
+          this.router.navigate(['/auth/login']);
+        }
       },
       error: (err) => {
         this.errorMessage = err.error?.error || 'Error al registrar usuario.';

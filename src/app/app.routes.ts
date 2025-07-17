@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AuthGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -13,15 +14,13 @@ export const routes: Routes = [
   },
   {
     path: 'tasks',
-    loadComponent: () =>
-      import('./pages/tasks/task-list/task-list.component').then((m) => m.TaskListComponent)
+    canActivate: [AuthGuard],
+    loadChildren: () =>
+      import('./pages/tasks/tasks.routes').then((m) => m.TASKS_ROUTES)
   },
- 
   {
-  path: '**',
-  loadComponent: () =>
-    import('./pages/not-found/not-found.component').then(m => m.NotFoundComponent)
-}
-
-  
+    path: '**',
+    loadComponent: () =>
+      import('./pages/not-found/not-found.component').then((m) => m.NotFoundComponent)
+  }
 ];

@@ -26,9 +26,18 @@
   margin-bottom: 2rem;
 }
 
+/* Línea divisoria entre inputs */
 .input-wrapper {
   width: 100%;
-  margin: 0.75rem 0;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #dee2e6;
+}
+
+/* Último input sin línea */
+.input-wrapper:last-of-type {
+  border-bottom: none;
+  margin-bottom: 1rem;
 }
 
 :host ::ng-deep .p-inputgroup {
@@ -38,8 +47,11 @@
 :host ::ng-deep .p-inputtext {
   width: 100%;
   font-size: 1rem;
-  padding: 0.75rem;
+  padding: 0.65rem;
   border-radius: 0.5rem;
+  background: #f8f9fa;
+  border: 1px solid #ced4da;
+  box-sizing: border-box;
 }
 
 :host ::ng-deep .p-inputgroup-addon {

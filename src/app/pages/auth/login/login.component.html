@@ -5,24 +5,41 @@
     </ng-template>
 
     <ng-template #subtitle>
-      <p class="login-subtitle">Ingresa tus datos</p>
+      <p class="login-subtitle">
+        {{ step === 'credentials' ? 'Ingresa tus datos' : 'Autenticación MFA' }}
+      </p>
     </ng-template>
 
-    <p-inputgroup class="input-wrapper">
-      <p-inputgroup-addon>
-        <i class="pi pi-user"></i>
-      </p-inputgroup-addon>
-      <input pInputText [(ngModel)]="text1" placeholder="Username" />
-    </p-inputgroup>
+    <!-- Sección de credenciales -->
+    <div *ngIf="step === 'credentials'">
+      <p-inputgroup class="input-wrapper">
+        <p-inputgroup-addon>
+          <i class="pi pi-user"></i>
+        </p-inputgroup-addon>
+        <input 
+          pInputText 
+          [(ngModel)]="text1" 
+          placeholder="Username"
+          (input)="clearError()"
+          [disabled]="isLoading"
+        />
+      </p-inputgroup>
 
-    <p-inputgroup class="input-wrapper">
-      <p-inputgroup-addon>
-        <i class="pi pi-lock"></i>
-      </p-inputgroup-addon>
-      <input pInputText type="password" [(ngModel)]="text2" placeholder="Password" />
-    </p-inputgroup>
+      <p-inputgroup class="input-wrapper">
+        <p-inputgroup-addon>
+          <i class="pi pi-lock"></i>
+        </p-inputgroup-addon>
+        <input
+          pInputText
+          type="password"
+          [(ngModel)]="text2"
+          placeholder="Password"
+          (input)="clearError()"
+          (keyup.enter)="onLogin()"
+          [disabled]="isLoading"
+        />
+      </p-inputgroup>
 
-    <ng-template #footer>
       <div class="button-group">
         <button
           pButton
@@ -30,19 +47,76 @@
           label="Cancelar"
           severity="secondary"
           class="btn-cancel"
+          [disabled]="isLoading"
         ></button>
         <button
           pButton
           type="button"
-          label="Iniciar sesión"
+          [label]="isLoading ? 'Iniciando...' : 'Iniciar sesión'"
           class="btn-login"
           (click)="onLogin()"
+          [disabled]="isLoading"
+          [loading]="isLoading"
         ></button>
       </div>
-      <div class="register-link">
-        ¿No tienes cuenta? <a [routerLink]="['/auth/register']">Regístrate aquí</a>
 
+      <div class="register-link">
+        ¿No tienes cuenta?
+        <a [routerLink]="['/auth/register']">Regístrate aquí</a>
       </div>
-    </ng-template>
+    </div>
+
+    <!-- Sección OTP -->
+    <div *ngIf="step === 'otp'">
+      <p>Ingresa el código OTP generado en tu aplicación de autenticación:</p>
+      
+      <p-inputgroup class="input-wrapper">
+        <p-inputgroup-addon>
+          <i class="pi pi-key"></i>
+        </p-inputgroup-addon>
+        <input 
+          pInputText 
+          [(ngModel)]="otp" 
+          placeholder="123456"
+          maxlength="6"
+          (input)="clearError()"
+          (keyup.enter)="onLogin()"
+          [disabled]="isLoading"
+        />
+      </p-inputgroup>
+
+      <div class="button-group mt-3">
+        <button
+          pButton
+          type="button"
+          label="Volver"
+          severity="secondary"
+          class="btn-cancel"
+          (click)="resetToCredentials()"
+          [disabled]="isLoading"
+        ></button>
+        <button
+          pButton
+          type="button"
+          [label]="isLoading ? 'Verificando...' : 'Verificar OTP'"
+          class="btn-login"
+          (click)="onLogin()"
+          [disabled]="isLoading"
+          [loading]="isLoading"
+        ></button>
+      </div>
+
+      <div class="info-message mt-2">
+        <small>
+          <i class="pi pi-info-circle"></i>
+          El código OTP cambia cada 30 segundos
+        </small>
+      </div>
+    </div>
+
+    <!-- Mensaje de error -->
+    <div *ngIf="errorMessage" class="error-message mt-3">
+      <p-message severity="error" [text]="errorMessage"></p-message>
+    </div>
   </p-card>
 </div>

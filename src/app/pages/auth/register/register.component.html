@@ -8,49 +8,57 @@
       <p class="register-subtitle">Completa los siguientes campos</p>
     </ng-template>
 
-    <!-- Username -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Nombre de Usuario -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="username" placeholder="Nombre de usuario" />
     </p-inputgroup>
 
-    <!-- Email -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Correo Electrónico -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-envelope"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="email" type="email" placeholder="Correo electrónico" />
     </p-inputgroup>
 
-    <!-- Fecha de nacimiento -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Fecha de Nacimiento -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-calendar"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="birthdate" type="date" placeholder="Fecha de nacimiento" />
     </p-inputgroup>
 
     <!-- Contraseña -->
-    <p-inputgroup class="input-wrapper">
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="password" type="password" placeholder="Contraseña" />
     </p-inputgroup>
 
-    <!-- Confirmar contraseña -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Confirmar Contraseña -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="confirmPassword" type="password" placeholder="Confirmar contraseña" />
     </p-inputgroup>
 
-    <!-- Pregunta secreta -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Pregunta Secreta -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-question-circle"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="secret_question" placeholder="Pregunta secreta" />
     </p-inputgroup>
 
-    <!-- Respuesta secreta -->
-    <p-inputgroup class="input-wrapper">
+    <!-- Respuesta Secreta -->
+    <p-inputgroup>
       <p-inputgroup-addon><i class="pi pi-key"></i></p-inputgroup-addon>
       <input pInputText [(ngModel)]="secret_answer" placeholder="Respuesta secreta" />
     </p-inputgroup>
 
-    <!-- Error -->
+    <!-- NUEVO: Mostrar QR tras registro -->
+<div *ngIf="showQr" class="qr-section" style="text-align:center; margin-top: 20px;">
+  <h4>Escanea este código con Google Authenticator:</h4>
+  <img [src]="qrCodeUrl" alt="Código QR" width="200" />
+  <p>Después de escanearlo, puedes iniciar sesión con tu OTP.</p>
+</div>
+
+
+    <!-- Mensaje de Error -->
     <div *ngIf="errorMessage" class="error-message">
       {{ errorMessage }}
     </div>

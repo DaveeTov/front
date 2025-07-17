@@ -1,60 +1,85 @@
+/* Estilos generales para el formulario de registro */
 .register-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
-  background: #f7f9fc;
+  height: 100vh;
+  background-color: #f7f9fc;
+}
+
+p-card {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  border-radius: 12px;
+  background-color: #ffffff;
 }
 
 .register-title {
   text-align: center;
-  font-size: 1.8rem;
   margin-bottom: 0.5rem;
+  font-size: 1.8rem;
   color: #333;
 }
 
 .register-subtitle {
   text-align: center;
+  margin-bottom: 2rem;
   font-size: 1rem;
-  margin-bottom: 1.5rem;
   color: #666;
 }
 
-.input-wrapper {
-  margin-bottom: 1rem;
+p-inputgroup {
+  margin-bottom: 1.2rem;
+}
+
+p-inputgroup-addon {
+  background-color: #007bff;
+  color: white;
+}
+
+input[pInputText] {
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  padding: 0.6rem;
+  width: 100%;
+}
+
+.error-message {
+  color: #d9534f;
+  text-align: center;
+  margin-top: 1rem;
 }
 
 .button-group {
-  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .btn-register {
-  background-color: #2e7d32;
+  margin-top: 1rem;
+  background-color: #28a745;
   color: white;
-  font-weight: bold;
+  width: 100%;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
 .btn-register:hover {
-  background-color: #1b5e20;
+  background-color: #218838;
 }
 
 .login-link {
-  text-align: center;
   margin-top: 1rem;
-  font-size: 0.9rem;
+  text-align: center;
 }
 
 .login-link a {
-  color: #1976d2;
+  color: #007bff;
   text-decoration: none;
 }
 
 .login-link a:hover {
   text-decoration: underline;
-}
-
-.error-message {
-  color: red;
-  font-size: 0.9rem;
-  margin-top: 0.5rem;
 }
