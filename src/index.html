@@ -5,6 +5,24 @@
   <title>Gui</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- 🔽 Tema PrimeNG (auto claro/oscuro según el sistema) -->
+  <link id="primeng-theme" rel="stylesheet" href="">
+  <script>
+    (function () {
+      var THEMES = {
+        light: "https://unpkg.com/primeng/resources/themes/lara-light-indigo/theme.css",
+        dark:  "https://unpkg.com/primeng/resources/themes/lara-dark-indigo/theme.css"
+      };
+      var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      var link = document.getElementById('primeng-theme');
+      var apply = (dark) => link.setAttribute('href', dark ? THEMES.dark : THEMES.light);
+
+      apply(mq && mq.matches);
+      if (mq) (mq.addEventListener ? mq.addEventListener('change', e => apply(e.matches)) : mq.addListener(e => apply(e.matches)));
+    })();
+  </script>
+
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>

@@ -1,85 +1,54 @@
-/* Estilos generales para el formulario de registro */
 .register-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  background-color: #f7f9fc;
+  min-height: 100vh;
+  padding: 2rem;
 }
 
-p-card {
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
-  border-radius: 12px;
-  background-color: #ffffff;
-}
-
-.register-title {
-  text-align: center;
-  margin-bottom: 0.5rem;
-  font-size: 1.8rem;
-  color: #333;
-}
-
-.register-subtitle {
-  text-align: center;
-  margin-bottom: 2rem;
-  font-size: 1rem;
-  color: #666;
-}
-
-p-inputgroup {
-  margin-bottom: 1.2rem;
-}
-
-p-inputgroup-addon {
-  background-color: #007bff;
-  color: white;
-}
-
-input[pInputText] {
-  border: 1px solid #ced4da;
-  border-radius: 4px;
-  padding: 0.6rem;
+:host ::ng-deep .register-card {
   width: 100%;
+  max-width: 640px;
+  padding: 1.5rem;
+  border-radius: 1rem;
 }
 
-.error-message {
-  color: #d9534f;
-  text-align: center;
-  margin-top: 1rem;
-}
-
-.button-group {
+.qr-section {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
   align-items: center;
 }
 
-.btn-register {
-  margin-top: 1rem;
-  background-color: #28a745;
-  color: white;
+.qr-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fff;
+  padding: 12px;
+  border: 1px dashed #d0d7de;
+  border-radius: 12px;
+}
+
+.qr-image {
+  width: 240px;
+  height: 240px;
+  object-fit: contain;
+}
+
+.info-message {
+  background: #f8f9fa;
+  padding: 0.75rem;
+  border-left: 4px solid #b3d4fc;
+  font-size: 0.9rem;
+  color: #495057;
+  border-radius: 0.5rem;
   width: 100%;
-  padding: 0.6rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
+  max-width: 520px;
 }
 
-.btn-register:hover {
-  background-color: #218838;
-}
-
-.login-link {
-  margin-top: 1rem;
-  text-align: center;
-}
-
-.login-link a {
-  color: #007bff;
-  text-decoration: none;
-}
-
-.login-link a:hover {
-  text-decoration: underline;
-}
+.field-error { color: #dc3545; font-size: 0.85rem; }
+.step-content { display: flex; flex-direction: column; gap: 1rem; }
+.button-group { display: flex; gap: 1rem; justify-content: space-between; }
+.success-step { text-align: center; }
+.success-icon { font-size: 3rem; color: #28a745; margin-bottom: 1rem; }

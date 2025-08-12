@@ -19,6 +19,12 @@ export const routes: Routes = [
       import('./pages/tasks/tasks.routes').then((m) => m.TASKS_ROUTES)
   },
   {
+    path: 'dash-logs',
+    canActivate: [AuthGuard],
+    loadComponent: () =>
+      import('./pages/dash-logs/dash-logs.component').then((m) => m.DashLogsComponent)
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./pages/not-found/not-found.component').then((m) => m.NotFoundComponent)

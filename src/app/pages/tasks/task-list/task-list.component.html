@@ -1,20 +1,384 @@
-<p-splitter [style]="{ height: '100%' }" layout="horizontal" class="mb-4">
-  <ng-template #panel>
-    <h2 class="titulo">Tareas por Estado</h2>
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<!-- Encabezado -->
+<div class="header-section mb-4">
+  <div class="left-section flex items-center gap-2">
+    <h2 class="titulo m-0">Tareas por Estado</h2>
+
+    <p-button label="Nueva Tarea" icon="pi pi-plus" (onClick)="openNewTaskDialog()" class="p-button-success"></p-button>
+
+    <!-- Botón para abrir el modal de logs -->
+    <p-button label="Ver Logs" icon="pi pi-chart-line" (onClick)="openLogs()" severity="secondary"></p-button>
+  </div>
+
+  <p-button label="Cerrar Sesión" icon="pi pi-sign-out" severity="danger" (onClick)="logout()"></p-button>
+</div>
+
+<!-- Splitter solo con el tablero Kanban -->
+<p-splitter [style]="{ height: '100%' }" layout="horizontal" class="mb-4" [panelSizes]="[100, 0]" [gutterSize]="8">
+  <ng-template pTemplate>
     <div class="kanban-board">
-      <div class="kanban-column" *ngFor="let col of kanbanBoard">
-        <div class="column-header">{{ col.header }}</div>
-        <div
-          class="task-card"
-          *ngFor="let task of col.tasks"
-          [ngClass]="getTaskColor(task.color)"
-        >
-          <strong>#{{ task.id }} - {{ task.name }}</strong><br />
-          <span><strong>Creada:</strong> {{ task.create_at | date: 'yyyy-MM-dd HH:mm' }}</span><br />
-          <span><strong>Límite:</strong> {{ task.deadline | date: 'yyyy-MM-dd HH:mm' }}</span><br />
-          <span><strong>Descripción:</strong> {{ task.description }}</span>
+      <div class="kanban-column"
+           *ngFor="let col of kanbanBoard; trackBy: trackCol"
+           (dragover)="onDragOver($event)"
+           (drop)="onDrop($event, col)">
+        <div class="column-header">
+          {{ col.header }} <span class="task-count">({{ col.tasks.length }})</span>
+        </div>
+
+        <div class="drop-zone" *ngIf="col.tasks.length === 0">Arrastra una tarea aquí</div>
+
+        <div class="task-card"
+             *ngFor="let task of col.tasks; trackBy: trackTask"
+             [ngClass]="getTaskColor(task.color)"
+             draggable="true"
+             (dragstart)="onDragStart($event, task)"
+             (dragend)="onDragEnd()">
+          <div class="task-header">
+            <div class="drag-handle">⋮⋮</div>
+            <div class="task-actions">
+              <p-button icon="pi pi-pencil" (onClick)="editTask(task)" text size="small" pTooltip="Editar"></p-button>
+              <p-button icon="pi pi-trash" (onClick)="deleteTask(task)" text severity="danger" size="small" pTooltip="Eliminar"></p-button>
+            </div>
+          </div>
+
+          <div class="task-content">
+            <strong>#{{ task.id }} - {{ task.name }}</strong><br />
+            <span><strong>Creada:</strong> {{ task.create_at | date: 'yyyy-MM-dd HH:mm' }}</span><br />
+            <span><strong>Límite:</strong> {{ task.deadline | date: 'yyyy-MM-dd HH:mm' }}</span><br />
+            <span class="task-description"><strong>Descripción:</strong> {{ task.description }}</span>
+          </div>
         </div>
       </div>
     </div>
   </ng-template>
+
+  <!-- Panel 2 vacío para mantener el splitter -->
+  <ng-template pTemplate>
+    <div></div>
+  </ng-template>
 </p-splitter>
+
+<!-- =================== MODAL DE LOGS =================== -->
+<p-dialog
+  header="Dashboard de Logs"
+  [(visible)]="showLogsDialog"
+  [modal]="true"
+  [dismissableMask]="true"
+  [blockScroll]="true"
+  [baseZIndex]="10000"
+  [style]="{ width: '980px', maxWidth: '95vw' }"
+  [contentStyle]="{ maxHeight: '75vh', overflow: 'auto' }"
+  [closable]="true">
+
+  <div class="p-3 flex flex-column gap-3">
+    <div class="flex align-items-center gap-2">
+      <input pInputText [(ngModel)]="logsDate" placeholder="YYYY-MM-DD" style="max-width: 180px" />
+      <p-button label="Refrescar Logs" icon="pi pi-refresh" (onClick)="loadLogs()" [disabled]="logsLoading"></p-button>
+    </div>
+
+    <p-progressBar *ngIf="logsLoading" mode="indeterminate" styleClass="mb-3"></p-progressBar>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <p-card>
+        <div class="kpi">
+          <i class="pi pi-list mr-2 text-primary"></i>
+          <span>Total logs</span>
+          <h3>{{ logsSummary?.total_logs ?? 0 }}</h3>
+        </div>
+      </p-card>
+      <p-card>
+        <div class="kpi">
+          <i class="pi pi-clock mr-2 text-primary"></i>
+          <span>Avg RT (s)</span>
+          <h3>{{ logsSummary?.response_time?.avg ?? 0 | number:'1.0-3' }}</h3>
+        </div>
+      </p-card>
+      <p-card>
+        <div class="kpi">
+          <i class="pi pi-bolt mr-2 text-success"></i>
+          <span>Min RT (s)</span>
+          <h3>{{ logsSummary?.response_time?.min ?? 0 | number:'1.0-3' }}</h3>
+        </div>
+      </p-card>
+      <p-card>
+        <div class="kpi">
+          <i class="pi pi-hourglass mr-2 text-danger"></i>
+          <span>Max RT (s)</span>
+          <h3>{{ logsSummary?.response_time?.max ?? 0 | number:'1.0-3' }}</h3>
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Requests más rápido/lento -->
+    <p-card class="mt-2">
+      <div class="grid">
+        <div class="col-12 md:col-6">
+          <h4 class="m-0 mb-2">Request más rápido</h4>
+          <ng-container *ngIf="fastestLog; else noFast">
+            <div class="text-sm">
+              <p-tag severity="success" [value]="(fastestLog.response_time_seconds ?? 0 | number:'1.0-3') + ' s'"></p-tag>
+              <div class="mt-1"><strong>Método:</strong> {{ fastestLog.method }} • <strong>Status:</strong> {{ fastestLog.status_code }}</div>
+              <div class="mt-1"><strong>Servicio:</strong> {{ fastestLog.servicio }}</div>
+              <div class="mt-1 text-overflow-ellipsis white-space-nowrap overflow-hidden" style="max-width: 100%" [title]="fastestLog.path">
+                <strong>Path:</strong> {{ fastestLog.path }}
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #noFast><span class="text-500">Sin datos</span></ng-template>
+        </div>
+
+        <div class="col-12 md:col-6">
+          <h4 class="m-0 mb-2">Request más lento</h4>
+          <ng-container *ngIf="slowestLog; else noSlow">
+            <div class="text-sm">
+              <p-tag severity="danger" [value]="(slowestLog.response_time_seconds ?? 0 | number:'1.0-3') + ' s'"></p-tag>
+              <div class="mt-1"><strong>Método:</strong> {{ slowestLog.method }} • <strong>Status:</strong> {{ slowestLog.status_code }}</div>
+              <div class="mt-1"><strong>Servicio:</strong> {{ slowestLog.servicio }}</div>
+              <div class="mt-1 text-overflow-ellipsis white-space-nowrap overflow-hidden" style="max-width: 100%" [title]="slowestLog.path">
+                <strong>Path:</strong> {{ slowestLog.path }}
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #noSlow><span class="text-500">Sin datos</span></ng-template>
+        </div>
+      </div>
+    </p-card>
+
+    <!-- Gráficas -->
+    <div class="grid">
+      <div class="col-12 md:col-6">
+        <p-card>
+          <h4 class="m-0 mb-2">Requests por Status</h4>
+          <p-chart type="bar" [data]="statusBarData" [options]="statusBarOpts"></p-chart>
+        </p-card>
+      </div>
+      <div class="col-12 md:col-6">
+        <p-card>
+  <h4 class="m-0 mb-2">Tipos de respuesta</h4>
+  <p class="text-sm text-secondary mb-3">
+    <strong>Éxito</strong> (2xx) •
+    <strong>Redirección</strong> (3xx) •
+    <strong>Error del cliente</strong> (4xx) •
+    <strong>Error del servidor</strong> (5xx)
+  </p>
+  <p-chart type="doughnut" [data]="familiesDonutData" [options]="familiesDonutOpts"></p-chart>
+</p-card>
+
+      </div>
+    </div>
+
+    <!-- Top/Least servicios -->
+    <div class="grid">
+      <div class="col-12 md:col-6">
+        <p-card>
+          <h4 class="m-0 mb-2">Servicios más consumidos</h4>
+          <p-table [value]="topServices" [rows]="5" [paginator]="false" [responsiveLayout]="'stack'">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Servicio</th>
+                <th class="text-right">Requests</th>
+                <th class="text-right">Avg RT (s)</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+              <tr>
+                <td>{{ r.servicio }}</td>
+                <td class="text-right"><p-tag severity="info" [value]="r.count"></p-tag></td>
+                <td class="text-right">{{ r.avg_rt | number:'1.0-3' }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-card>
+      </div>
+
+      <div class="col-12 md:col-6">
+        <p-card>
+          <h4 class="m-0 mb-2">Servicios menos consumidos</h4>
+          <p-table [value]="leastServices" [rows]="5" [paginator]="false" [responsiveLayout]="'stack'">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Servicio</th>
+                <th class="text-right">Requests</th>
+                <th class="text-right">Avg RT (s)</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+              <tr>
+                <td>{{ r.servicio }}</td>
+                <td class="text-right"><p-tag severity="warning" [value]="r.count"></p-tag></td>
+                <td class="text-right">{{ r.avg_rt | number:'1.0-3' }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-card>
+      </div>
+    </div>
+
+    <!-- Últimos logs -->
+    <p-card>
+      <h4 class="m-0 mb-2">Últimos logs ({{ logsRecent?.count || 0 }})</h4>
+      <p-table [value]="logsRecent?.logs || []" [rows]="10" [paginator]="true" [rowsPerPageOptions]="[10,20,50]" [responsiveLayout]="'scroll'">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Time</th><th>Método</th><th>Status</th><th>RT (s)</th><th>Servicio</th><th>Path</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.timestamp }}</td>
+            <td>{{ row.method }}</td>
+            <td>
+              <p-tag [value]="row.status_code"
+                     [severity]="row.status_code >= 500 ? 'danger' : (row.status_code >= 400 ? 'warning' : 'success')">
+              </p-tag>
+            </td>
+            <td>{{ row.response_time_seconds | number:'1.0-3' }}</td>
+            <td>{{ row.servicio }}</td>
+            <td class="text-overflow-ellipsis white-space-nowrap overflow-hidden" style="max-width: 360px" [title]="row.path">
+              {{ row.path }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-card>
+  </div>
+</p-dialog>
+<!-- ================= FIN MODAL DE LOGS ================= -->
+
+<!-- Diálogo: Nueva tarea -->
+<p-dialog
+  header="Nueva Tarea"
+  [(visible)]="showTaskDialog"
+  [modal]="true"
+  [blockScroll]="true"
+  [baseZIndex]="10000"
+  [style]="{ width: '520px' }"
+  [contentStyle]="{ overflow: 'visible' }"
+  [closable]="true">
+  <form [formGroup]="taskForm" (ngSubmit)="saveTask()" class="dialog-form grid gap-3">
+    <div class="field">
+      <label for="taskName" class="block font-semibold mb-2">Nombre *</label>
+      <input id="taskName" type="text" pInputText formControlName="name" class="w-full" placeholder="Nombre de la tarea" autofocus />
+      <small class="msg">
+        <span *ngIf="taskForm.get('name')?.touched && taskForm.get('name')?.invalid">{{ getErrorMessage('name') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="taskDescription" class="block font-semibold mb-2">Descripción *</label>
+      <textarea id="taskDescription" pInputTextarea formControlName="description" class="w-full" rows="3" placeholder="Describe la tarea"></textarea>
+      <small class="msg">
+        <span *ngIf="taskForm.get('description')?.touched && taskForm.get('description')?.invalid">{{ getErrorMessage('description') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="taskDeadline" class="block font-semibold mb-2">Fecha Límite *</label>
+      <p-datepicker
+        id="taskDeadline"
+        formControlName="deadline"
+        [showTime]="true"
+        hourFormat="24"
+        iconDisplay="input"
+        [showIcon]="true"
+        [appendTo]="'body'"
+        [panelStyle]="{ minWidth: '22rem' }"
+        [touchUI]="false"
+        inputId="taskDeadlineInput"
+        [style]="{ width: '100%' }"
+        class="calendar-field"
+        placeholder="Selecciona fecha y hora">
+      </p-datepicker>
+      <small class="msg">
+        <span *ngIf="taskForm.get('deadline')?.touched && taskForm.get('deadline')?.invalid">{{ getErrorMessage('deadline') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="taskStatus" class="block font-semibold mb-2">Estado *</label>
+      <p-select id="taskStatus" formControlName="status" [options]="statusOptions" optionLabel="label" optionValue="value"
+                class="w-full" placeholder="Selecciona estado">
+      </p-select>
+      <small class="msg"></small>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button type="button" label="Cancelar" icon="pi pi-times" (onClick)="cancelDialog()" text></p-button>
+      <p-button type="submit" label="Guardar" icon="pi pi-check" [disabled]="!isFormValid || isLoading" [loading]="isLoading"></p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Diálogo: Editar tarea -->
+<p-dialog
+  header="Editar Tarea"
+  [(visible)]="showEditDialog"
+  [modal]="true"
+  [blockScroll]="true"
+  [baseZIndex]="10000"
+  [style]="{ width: '520px' }"
+  [contentStyle]="{ overflow: 'visible' }"
+  [closable]="true">
+  <form [formGroup]="taskForm" (ngSubmit)="saveTask()" class="dialog-form grid gap-3">
+    <div class="field">
+      <label for="editTaskName" class="block font-semibold mb-2">Nombre *</label>
+      <input id="editTaskName" type="text" pInputText formControlName="name" class="w-full" placeholder="Nombre de la tarea" />
+      <small class="msg">
+        <span *ngIf="taskForm.get('name')?.touched && taskForm.get('name')?.invalid">{{ getErrorMessage('name') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="editTaskDescription" class="block font-semibold mb-2">Descripción *</label>
+      <textarea id="editTaskDescription" pInputTextarea formControlName="description" class="w-full" rows="3" placeholder="Describe la tarea"></textarea>
+      <small class="msg">
+        <span *ngIf="taskForm.get('description')?.touched && taskForm.get('description')?.invalid">{{ getErrorMessage('description') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="editTaskDeadline" class="block font-semibold mb-2">Fecha Límite *</label>
+      <p-datepicker
+        id="editTaskDeadline"
+        formControlName="deadline"
+        [showTime]="true"
+        hourFormat="24"
+        iconDisplay="input"
+        [showIcon]="true"
+        [appendTo]="'body'"
+        [panelStyle]="{ minWidth: '22rem' }"
+        [touchUI]="false"
+        inputId="editTaskDeadlineInput"
+        [style]="{ width: '100%' }"
+        class="calendar-field"
+        placeholder="Selecciona fecha y hora">
+      </p-datepicker>
+      <small class="msg">
+        <span *ngIf="taskForm.get('deadline')?.touched && taskForm.get('deadline')?.invalid">{{ getErrorMessage('deadline') }}</span>
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="editTaskStatus" class="block font-semibold mb-2">Estado *</label>
+      <p-select id="editTaskStatus" formControlName="status" [options]="statusOptions" optionLabel="label" optionValue="value"
+                class="w-full" placeholder="Selecciona estado">
+      </p-select>
+      <small class="msg"></small>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button type="button" label="Cancelar" icon="pi pi-times" (onClick)="cancelDialog()" text></p-button>
+      <p-button type="submit" label="Actualizar" icon="pi pi-check" [disabled]="!isFormValid || isLoading" [loading]="isLoading"></p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<div *ngIf="isLoading" class="loading-overlay">
+  <div class="loading-spinner">
+    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+    <p>Cargando...</p>
+  </div>
+</div>

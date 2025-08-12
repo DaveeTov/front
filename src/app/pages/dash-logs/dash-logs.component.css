@@ -1,0 +1,72 @@
+/* Layout general */
+.page {
+  display: grid;
+  gap: 1rem;
+  padding: .5rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* KPIs */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kpi span {
+  font-size: .85rem;
+  color: #6b7280; /* gris */
+}
+
+.kpi h3 {
+  margin: .25rem 0 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+/* Gráficas */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.card-title {
+  margin: 0 0 .5rem;
+  font-weight: 600;
+}
+
+/* Tablas y utilidades */
+.mt-3 { margin-top: 1rem; }
+
+.truncate {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ajustes PrimeNG opcionales (se ven mejor los cards) */
+.p-card .p-card-content {
+  padding-top: .25rem;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .kpi-grid,
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}

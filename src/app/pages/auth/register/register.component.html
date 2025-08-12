@@ -1,75 +1,174 @@
 <div class="register-container">
-  <p-card [style]="{ width: '30rem', padding: '2rem' }">
+  <p-card class="register-card">
     <ng-template #title>
       <h2 class="register-title">Registro de Usuario</h2>
     </ng-template>
 
     <ng-template #subtitle>
-      <p class="register-subtitle">Completa los siguientes campos</p>
+      <p class="register-subtitle">Proceso de registro seguro</p>
     </ng-template>
 
-    <!-- Nombre de Usuario -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="username" placeholder="Nombre de usuario" />
-    </p-inputgroup>
+    <p-steps [model]="steps" [activeIndex]="currentStep" [readonly]="true" class="stepper-header"></p-steps>
 
-    <!-- Correo Electrónico -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-envelope"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="email" type="email" placeholder="Correo electrónico" />
-    </p-inputgroup>
+    <!-- ✅ usa ?.length para evitar undefined -->
+    <form *ngIf="formGroup && formArray?.length" [formGroup]="formGroup">
 
-    <!-- Fecha de Nacimiento -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-calendar"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="birthdate" type="date" placeholder="Fecha de nacimiento" />
-    </p-inputgroup>
+      <!-- Paso 0 -->
+      <div *ngIf="currentStep === 0" class="step-content" formGroupName="0">
+        <h4 class="step-header"><i class="pi pi-user"></i> Datos Básicos</h4>
 
-    <!-- Contraseña -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="password" type="password" placeholder="Contraseña" />
-    </p-inputgroup>
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
+          <input pInputText formControlName="username" placeholder="Nombre de usuario"
+                 (input)="clearError()" [class.ng-invalid]="username?.invalid && username?.touched" />
+        </p-inputgroup>
+        <div *ngIf="username?.invalid && username?.touched" class="field-error">
+          {{ getErrorMessage('username', basicDataForm) }}
+        </div>
 
-    <!-- Confirmar Contraseña -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="confirmPassword" type="password" placeholder="Confirmar contraseña" />
-    </p-inputgroup>
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-envelope"></i></p-inputgroup-addon>
+          <input pInputText formControlName="email" type="email" placeholder="Correo electrónico"
+                 (input)="clearError()" [class.ng-invalid]="email?.invalid && email?.touched" />
+        </p-inputgroup>
+        <div *ngIf="email?.invalid && email?.touched" class="field-error">
+          {{ getErrorMessage('email', basicDataForm) }}
+        </div>
 
-    <!-- Pregunta Secreta -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-question-circle"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="secret_question" placeholder="Pregunta secreta" />
-    </p-inputgroup>
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-calendar"></i></p-inputgroup-addon>
+          <input pInputText formControlName="birthdate" type="date" placeholder="Fecha de nacimiento"
+                 (input)="clearError()" [class.ng-invalid]="birthdate?.invalid && birthdate?.touched" />
+        </p-inputgroup>
+        <div *ngIf="birthdate?.invalid && birthdate?.touched" class="field-error">
+          {{ getErrorMessage('birthdate', basicDataForm) }}
+        </div>
 
-    <!-- Respuesta Secreta -->
-    <p-inputgroup>
-      <p-inputgroup-addon><i class="pi pi-key"></i></p-inputgroup-addon>
-      <input pInputText [(ngModel)]="secret_answer" placeholder="Respuesta secreta" />
-    </p-inputgroup>
+        <div class="button-group">
+          <button pButton type="button" label="Cancelar" class="p-button-secondary"></button>
+          <button pButton type="button" class="p-button" label="Continuar"
+                  (click)="onBasicDataSubmit()"
+                  [disabled]="basicDataForm.invalid"></button>
+        </div>
 
-    <!-- NUEVO: Mostrar QR tras registro -->
-<div *ngIf="showQr" class="qr-section" style="text-align:center; margin-top: 20px;">
-  <h4>Escanea este código con Google Authenticator:</h4>
-  <img [src]="qrCodeUrl" alt="Código QR" width="200" />
-  <p>Después de escanearlo, puedes iniciar sesión con tu OTP.</p>
-</div>
-
-
-    <!-- Mensaje de Error -->
-    <div *ngIf="errorMessage" class="error-message">
-      {{ errorMessage }}
-    </div>
-
-    <ng-template #footer>
-      <div class="button-group">
-        <button pButton label="Registrar" (click)="onRegister()" class="btn-register w-full"></button>
-        <p class="login-link">¿Ya tienes cuenta?
-          <a [routerLink]="['/auth/login']">Inicia sesión aquí</a>
-        </p>
+        <div class="login-link">¿Ya tienes cuenta? <a [routerLink]="['/auth/login']">Inicia sesión aquí</a></div>
       </div>
-    </ng-template>
+
+      <!-- Paso 1 -->
+      <div *ngIf="currentStep === 1" class="step-content" formGroupName="1">
+        <h4 class="step-header"><i class="pi pi-shield"></i> Configuración de Seguridad</h4>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
+          <input pInputText formControlName="password" type="password" placeholder="Contraseña"
+                 (input)="clearError()" [class.ng-invalid]="password?.invalid && password?.touched" />
+        </p-inputgroup>
+        <div *ngIf="password?.invalid && password?.touched" class="field-error">
+          {{ getErrorMessage('password', securityForm) }}
+        </div>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
+          <input pInputText formControlName="confirmPassword" type="password" placeholder="Confirmar contraseña"
+                 (input)="clearError()" [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched" />
+        </p-inputgroup>
+        <div *ngIf="confirmPassword?.invalid && confirmPassword?.touched" class="field-error">
+          {{ getErrorMessage('confirmPassword', securityForm) }}
+        </div>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-question-circle"></i></p-inputgroup-addon>
+          <input pInputText formControlName="secret_question" placeholder="Pregunta secreta"
+                 (input)="clearError()" [class.ng-invalid]="secret_question?.invalid && secret_question?.touched" />
+        </p-inputgroup>
+        <div *ngIf="secret_question?.invalid && secret_question?.touched" class="field-error">
+          {{ getErrorMessage('secret_question', securityForm) }}
+        </div>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-key"></i></p-inputgroup-addon>
+          <input pInputText formControlName="secret_answer" placeholder="Respuesta secreta"
+                 (input)="clearError()" [class.ng-invalid]="secret_answer?.invalid && secret_answer?.touched" />
+        </p-inputgroup>
+        <div *ngIf="secret_answer?.invalid && secret_answer?.touched" class="field-error">
+          {{ getErrorMessage('secret_answer', securityForm) }}
+        </div>
+
+        <div class="button-group">
+          <button pButton type="button" label="Volver" class="p-button-secondary" (click)="previousStep()">
+            <i class="pi pi-arrow-left"></i>
+          </button>
+          <button pButton type="button" class="p-button"
+                  [label]="isLoading ? 'Registrando...' : 'Registrar'"
+                  (click)="onSecuritySubmit()"
+                  [disabled]="isLoading || securityForm.invalid"
+                  [loading]="isLoading"></button>
+        </div>
+      </div>
+
+      <!-- Paso 2: QR con fallback a canvas -->
+      <div *ngIf="currentStep === 2" class="step-content mfa-step">
+        <h4 class="step-header"><i class="pi pi-qrcode"></i> Configuración de Autenticación</h4>
+
+        <div class="qr-section">
+          <p class="step-subtitle">Escanea este código QR con Google Authenticator:</p>
+
+          <!-- Muestra imagen si hay URL; si no, usa canvas -->
+          <div class="qr-container" *ngIf="qrCodeUrl; else canvasQR">
+            <img
+              [src]="qrSafeUrl || qrCodeUrl"
+              alt="Código QR"
+              class="qr-image"
+              (load)="onQrLoad($event)"
+              (error)="onQrError($event)"
+            />
+          </div>
+
+          <ng-template #canvasQR>
+            <canvas #qrCanvas width="256" height="256" *ngIf="qrRendered"></canvas>
+            <p *ngIf="!qrRendered" class="field-error">Generando QR...</p>
+          </ng-template>
+
+          <div *ngIf="qrCodeUrl" class="fallback-link">
+            <a [href]="qrSafeUrl || qrCodeUrl" target="_blank" rel="noopener">Abrir QR en nueva pestaña</a>
+          </div>
+
+          <div *ngIf="otpauthUrl" class="otp-url">
+            <small>URI OTP:</small>
+            <code>{{ otpauthUrl }}</code>
+          </div>
+
+          <div class="info-message">
+            <i class="pi pi-info-circle"></i>
+            <div>
+              <strong>Instrucciones:</strong>
+              <ol>
+                <li>Descarga Google Authenticator en tu móvil</li>
+                <li>Abre la app y selecciona "Agregar cuenta"</li>
+                <li>Escanea este código QR</li>
+                <li>¡Listo! Ya puedes usar tu OTP para iniciar sesión</li>
+              </ol>
+            </div>
+          </div>
+
+          <button pButton type="button" class="p-button w-full"
+                  label="He configurado mi autenticador"
+                  (click)="onMfaComplete()" icon="pi pi-check"></button>
+        </div>
+      </div>
+
+      <!-- Paso 3 -->
+      <div *ngIf="currentStep === 3" class="step-content success-step">
+        <i class="pi pi-check-circle success-icon"></i>
+        <h3>¡Registro exitoso!</h3>
+        <p>Tu cuenta ha sido creada correctamente</p>
+        <p>Redirigiendo al inicio de sesión...</p>
+        <p-progressBar [value]="100" [showValue]="false"></p-progressBar>
+      </div>
+    </form>
+
+    <div *ngIf="errorMessage" class="error-message">
+      <p-message severity="error" [text]="errorMessage"></p-message>
+    </div>
   </p-card>
 </div>

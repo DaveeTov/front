@@ -1,118 +1,142 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { catchError, Observable, tap } from 'rxjs';
+import { Observable, catchError, firstValueFrom, throwError } from 'rxjs';
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface LoginResponse {
+  success?: boolean;
+  message: string;
+  tempToken?: string;
+  token?: string;
+  data?: any;
+}
+
+export interface OtpVerificationResponse {
+  success: boolean;
+  message: string;
+  data: {
+    token: string;
+    user: {
+      id: number;
+      username: string;
+      email: string;
+    };
+    expires_in: number;
+  };
+  server_time: string;
+}
+
+export interface RegisterApiResponse {
+  success: boolean;
+  message: string;
+  server_time: string;
+  data: {
+    user_id: number;
+    username: string;
+    email: string;
+    qrCodeUrl?: string;
+    qrPngBase64?: string;
+    otpauthUrl?: string;
+  };
+}
+
+export interface ServerTimeResponse {
+  server_utc: string;
+  unix_timestamp: number;
+  timezone: string;
+}
+
+export interface RegisterData {
+  username: string;
+  email: string;
+  birthdate: string;
+  password: string;
+  secret_question: string;
+  secret_answer: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private apiUrl = 'http://localhost:5000/auth'; // Tu API Gateway
+  private readonly API_URL = 'https://api-gateway-9zlp.onrender.com/auth';
 
   constructor(private http: HttpClient) {}
 
-  login(username: string, password: string): Observable<any> {
+  login(username: string, password: string): Observable<LoginResponse> {
     const loginData = { username, password };
-    console.log('🔐 AuthService - Enviando login:', loginData);
-    
-    return this.http.post(`${this.apiUrl}/login`, loginData).pipe(
-      tap(response => {
-        console.log('✅ AuthService - Respuesta login:', response);
-      }),
-      catchError(error => {
-        console.error('❌ AuthService - Error login:', error);
-        throw error;
-      })
-    );
+    return this.http.post<LoginResponse>(`${this.API_URL}/login`, loginData)
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
   }
 
-  register(data: {
-    username: string;
-    password: string;
-    email: string;
-    birthdate: string;
-    secret_question: string;
-    secret_answer: string;
-  }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/register`, data);
-  }
-
-  
-  verifyOtp(otp: string, tempToken: string): Observable<any> {
-    console.log('🔑 AuthService - Verificando OTP:', {
-      otp,
-      tempToken: tempToken ? `${tempToken.substring(0, 20)}...` : 'NO TOKEN',
-      tokenLength: tempToken ? tempToken.length : 0
-    });
-
-    // Validar que el token temporal existe
-    if (!tempToken || tempToken.trim() === '') {
-      console.error('❌ AuthService - Token temporal vacío');
-      throw new Error('Token temporal requerido');
+  verifyOtp(otpCode: string, tempToken: string): Observable<OtpVerificationResponse> {
+    if (!tempToken?.trim()) {
+      return throwError(() => new Error('Token temporal requerido'));
     }
+    const otpData = { otpCode: otpCode.trim(), tempToken: tempToken.trim() };
+    return this.http.post<OtpVerificationResponse>(`${this.API_URL}/verify-otp`, otpData)
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
+  }
 
-    // Preparar headers
-    const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${tempToken}`
-    });
+  register(userData: RegisterData): Observable<RegisterApiResponse> {
+    return this.http.post<RegisterApiResponse>(`${this.API_URL}/register?include_qr=true`, userData)
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
+  }
 
-    console.log('📤 AuthService - Headers enviados:', {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${tempToken.substring(0, 20)}...`
-    });
+  getServerTime(): Observable<ServerTimeResponse> {
+    return this.http.get<ServerTimeResponse>(`${this.API_URL}/server-time`)
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
+  }
 
-    const otpData = { otp: otp.trim() };
-    console.log('📤 AuthService - Body enviado:', otpData);
-
-    return this.http.post(`${this.apiUrl}/verify-otp`, otpData, { headers }).pipe(
-      tap(response => {
-        console.log('✅ AuthService - Respuesta OTP:', response);
-      }),
-      catchError(error => {
-        console.error('❌ AuthService - Error OTP:', {
-          status: error.status,
-          statusText: error.statusText,
-          error: error.error,
-          url: error.url,
-          headers: error.headers
-        });
-        throw error;
-      })
-    );
+  generateTestOtp(username: string): Observable<any> {
+    return this.http.post<any>(`${this.API_URL}/generate-test-otp`, { username })
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
   }
 
   logout(): void {
     localStorage.removeItem('token');
+    localStorage.removeItem('authToken');
   }
 
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('token');
+    const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+    return !!token;
   }
 
-  // Método para debug del token
+  getToken(): string | null {
+    return localStorage.getItem('token') || localStorage.getItem('authToken');
+  }
+
+  healthCheck(): Observable<any> {
+    return this.http.get(`${this.API_URL}/health`)
+      .pipe(
+        catchError((err) => throwError(() => err))
+      );
+  }
+
   debugToken(token: string): void {
-    if (!token) {
-      console.log('🔍 Token Debug: Token es null o undefined');
-      return;
-    }
-
-    console.log('🔍 Token Debug:', {
-      length: token.length,
-      starts: token.substring(0, 20),
-      ends: token.substring(token.length - 20),
-      isString: typeof token === 'string',
-      hasSpaces: token.includes(' ')
-    });
-
-    // Intentar decodificar el JWT (solo para debug)
+    if (!token || typeof token !== 'string') return;
     try {
       const parts = token.split('.');
       if (parts.length === 3) {
-        const payload = JSON.parse(atob(parts[1]));
-        console.log('🔍 Token Payload:', payload);
+        atob(parts[1]); // Decodifica payload, pero no imprime
       }
+    } catch {}
+  }
+
+  async syncTimeAndVerifyOtp(otpCode: string, tempToken: string): Promise<OtpVerificationResponse> {
+    try {
+      await firstValueFrom(this.getServerTime());
+      return await firstValueFrom(this.verifyOtp(otpCode, tempToken));
     } catch (e) {
-      console.log('🔍 No se pudo decodificar el token:', e);
+      throw e;
     }
   }
 }

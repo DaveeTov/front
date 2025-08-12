@@ -1,121 +1,133 @@
 <div class="login-container">
-  <p-card [style]="{ width: '25rem' }">
+  <p-card class="login-card">
     <ng-template #title>
-      <h2 class="login-title">Login</h2>
+      <h2 class="login-title">Iniciar Sesión</h2>
     </ng-template>
 
     <ng-template #subtitle>
-      <p class="login-subtitle">
-        {{ step === 'credentials' ? 'Ingresa tus datos' : 'Autenticación MFA' }}
-      </p>
+      <p class="login-subtitle">Proceso de autenticación segura</p>
     </ng-template>
 
-    <!-- Sección de credenciales -->
-    <div *ngIf="step === 'credentials'">
-      <p-inputgroup class="input-wrapper">
-        <p-inputgroup-addon>
-          <i class="pi pi-user"></i>
-        </p-inputgroup-addon>
-        <input 
-          pInputText 
-          [(ngModel)]="text1" 
-          placeholder="Username"
-          (input)="clearError()"
-          [disabled]="isLoading"
-        />
-      </p-inputgroup>
+    <!-- Stepper de progreso -->
+    <p-steps [model]="steps" [activeIndex]="currentStep" [readonly]="true" class="stepper-header"></p-steps>
 
-      <p-inputgroup class="input-wrapper">
-        <p-inputgroup-addon>
-          <i class="pi pi-lock"></i>
-        </p-inputgroup-addon>
-        <input
-          pInputText
-          type="password"
-          [(ngModel)]="text2"
-          placeholder="Password"
-          (input)="clearError()"
-          (keyup.enter)="onLogin()"
-          [disabled]="isLoading"
-        />
-      </p-inputgroup>
+    <form *ngIf="formGroup && formArray.length" [formGroup]="formGroup">
 
-      <div class="button-group">
-        <button
-          pButton
-          type="button"
-          label="Cancelar"
-          severity="secondary"
-          class="btn-cancel"
-          [disabled]="isLoading"
-        ></button>
-        <button
-          pButton
-          type="button"
-          [label]="isLoading ? 'Iniciando...' : 'Iniciar sesión'"
-          class="btn-login"
-          (click)="onLogin()"
-          [disabled]="isLoading"
-          [loading]="isLoading"
-        ></button>
+      <!-- Paso 1: Credenciales -->
+      <div *ngIf="currentStep === 0" class="step-content" formGroupName="0">
+        <h4 class="step-header"><i class="pi pi-user"></i> Ingresa tus credenciales</h4>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
+          <input
+            pInputText
+            formControlName="username"
+            placeholder="Usuario"
+            [disabled]="isLoading"
+            (input)="clearError()"
+            [class.ng-invalid]="username?.invalid && username?.touched"
+          />
+        </p-inputgroup>
+        <div *ngIf="username?.invalid && username?.touched" class="field-error">
+          {{ getErrorMessage('username', credentialsForm) }}
+        </div>
+
+        <p-inputgroup class="input-wrapper">
+          <p-inputgroup-addon><i class="pi pi-lock"></i></p-inputgroup-addon>
+          <input
+            pInputText
+            type="password"
+            formControlName="password"
+            placeholder="Contraseña"
+            (input)="clearError()"
+            (keyup.enter)="onCredentialsSubmit()"
+            [disabled]="isLoading"
+            [class.ng-invalid]="password?.invalid && password?.touched"
+          />
+        </p-inputgroup>
+        <div *ngIf="password?.invalid && password?.touched" class="field-error">
+          {{ getErrorMessage('password', credentialsForm) }}
+        </div>
+
+        <div class="button-group">
+          <button pButton type="button" label="Cancelar" class="p-button-secondary" [disabled]="isLoading"></button>
+          <button
+            pButton
+            type="button"
+            class="p-button"
+            [label]="isLoading ? 'Verificando...' : 'Continuar'"
+            (click)="onCredentialsSubmit()"
+            [disabled]="isLoading || credentialsForm.invalid"
+            [loading]="isLoading"
+          ></button>
+        </div>
+
+        <div class="register-link">
+          ¿No tienes cuenta? <a [routerLink]="['/auth/register']">Regístrate aquí</a>
+        </div>
       </div>
 
-      <div class="register-link">
-        ¿No tienes cuenta?
-        <a [routerLink]="['/auth/register']">Regístrate aquí</a>
-      </div>
-    </div>
+      <!-- Paso 2: OTP -->
+      <div *ngIf="currentStep === 1" class="step-content" formGroupName="1">
+        <h4 class="step-header"><i class="pi pi-key"></i> Verificación OTP</h4>
 
-    <!-- Sección OTP -->
-    <div *ngIf="step === 'otp'">
-      <p>Ingresa el código OTP generado en tu aplicación de autenticación:</p>
-      
-      <p-inputgroup class="input-wrapper">
-        <p-inputgroup-addon>
-          <i class="pi pi-key"></i>
-        </p-inputgroup-addon>
-        <input 
-          pInputText 
-          [(ngModel)]="otp" 
-          placeholder="123456"
-          maxlength="6"
-          (input)="clearError()"
-          (keyup.enter)="onLogin()"
-          [disabled]="isLoading"
-        />
-      </p-inputgroup>
+        <p class="step-subtitle">Ingresa el código de 6 dígitos generado por tu aplicación</p>
 
-      <div class="button-group mt-3">
-        <button
-          pButton
-          type="button"
-          label="Volver"
-          severity="secondary"
-          class="btn-cancel"
-          (click)="resetToCredentials()"
-          [disabled]="isLoading"
-        ></button>
-        <button
-          pButton
-          type="button"
-          [label]="isLoading ? 'Verificando...' : 'Verificar OTP'"
-          class="btn-login"
-          (click)="onLogin()"
-          [disabled]="isLoading"
-          [loading]="isLoading"
-        ></button>
-      </div>
+        <div class="otp-info">
+          <i class="pi pi-shield"></i>
+          <span>Código de verificación</span>
+        </div>
 
-      <div class="info-message mt-2">
-        <small>
+        <p-inputgroup class="input-wrapper otp-input">
+          <p-inputgroup-addon><i class="pi pi-key"></i></p-inputgroup-addon>
+          <input
+            pInputText
+            placeholder="123456"
+            formControlName="otp"
+            maxlength="6"
+            (input)="clearError()"
+            (keyup.enter)="onOtpSubmit()"
+            [disabled]="isLoading"
+            [class.ng-invalid]="otp?.invalid && otp?.touched"
+            class="otp-field"
+          />
+        </p-inputgroup>
+        <div *ngIf="otp?.invalid && otp?.touched" class="field-error">
+          {{ getErrorMessage('otp', otpForm) }}
+        </div>
+
+        <div class="button-group">
+          <button pButton type="button" label="Volver" class="p-button-secondary" (click)="previousStep()" [disabled]="isLoading">
+            <i class="pi pi-arrow-left"></i>
+          </button>
+
+          <button
+            pButton
+            type="button"
+            class="p-button"
+            [label]="isLoading ? 'Verificando...' : 'Verificar'"
+            (click)="onOtpSubmit()"
+            [disabled]="isLoading || otpForm.invalid"
+            [loading]="isLoading"
+          ></button>
+        </div>
+
+        <div class="info-message">
           <i class="pi pi-info-circle"></i>
-          El código OTP cambia cada 30 segundos
-        </small>
+          <span>Este código cambia cada 30 segundos</span>
+        </div>
       </div>
-    </div>
 
-    <!-- Mensaje de error -->
-    <div *ngIf="errorMessage" class="error-message mt-3">
+      <!-- Paso 3: Éxito -->
+      <div *ngIf="currentStep === 2" class="step-content success-step">
+        <i class="pi pi-check-circle success-icon"></i>
+        <h3>¡Autenticación exitosa!</h3>
+        <p>Redirigiendo a tu panel...</p>
+        <p-progressBar [value]="100" [showValue]="false"></p-progressBar>
+      </div>
+    </form>
+
+    <div *ngIf="errorMessage" class="error-message">
       <p-message severity="error" [text]="errorMessage"></p-message>
     </div>
   </p-card>
